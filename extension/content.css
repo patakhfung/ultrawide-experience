@@ -1,0 +1,67 @@
+/* The pan uses `transform`, so zooming with `scale` lets the two run separately. */
+video[data-ultrawide-experience="transform"] {
+  scale: var(--ultrawide-experience-scale, 1) !important;
+  transform-origin: center center !important;
+}
+
+video[data-ultrawide-experience-easing] {
+  transition: scale 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+video[data-ultrawide-experience="resize"] {
+  flex: none !important;
+  width: var(--ultrawide-experience-width) !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: var(--ultrawide-experience-height) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: var(--ultrawide-experience-y) 0 0 var(--ultrawide-experience-x) !important;
+  transition: none !important;
+}
+
+#ultrawide-experience-button { position: relative; border: 0; background: none; color: #fff; cursor: pointer; }
+#ultrawide-experience-button[data-on]::after {
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 9px);
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: #3ea6ff;
+  content: "";
+}
+
+#ultrawide-experience-menu {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  width: 232px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgb(28 28 28 / 94%);
+  color: #fff;
+  font: 500 14px -apple-system, sans-serif;
+}
+#ultrawide-experience-menu .ultrawide-experience-caption { margin: 0 0 8px 2px; font-size: 12px; opacity: 0.75; }
+#ultrawide-experience-menu .ultrawide-experience-modes { display: flex; gap: 4px; }
+#ultrawide-experience-menu button {
+  flex: 1;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 12%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#ultrawide-experience-menu button:hover { background: rgb(255 255 255 / 22%); }
+#ultrawide-experience-menu button[aria-pressed="true"] { background: #fff; color: #111; }
+#ultrawide-experience-menu :focus-visible { outline: 2px solid #3ea6ff; outline-offset: 2px; }
+#ultrawide-experience-menu .ultrawide-experience-slider { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+#ultrawide-experience-menu [hidden] { display: none; }
+#ultrawide-experience-menu .ultrawide-experience-adaptive { display: flex; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer; }
+#ultrawide-experience-menu .ultrawide-experience-adaptive input { flex: none; }
+#ultrawide-experience-menu .ultrawide-experience-adaptive small { display: block; margin-top: 2px; font-size: 12px; opacity: 0.75; }
+#ultrawide-experience-menu input { flex: 1; min-width: 0; margin: 0; accent-color: #3ea6ff; }
+#ultrawide-experience-menu output { width: 42px; text-align: right; font-variant-numeric: tabular-nums; }

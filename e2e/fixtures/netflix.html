@@ -1,0 +1,30 @@
+<!doctype html>
+<title>Mock Netflix</title>
+<style>
+  body { margin: 0; background: #000; }
+  .watch-video { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .watch-video video { width: 100%; height: 100%; object-fit: contain; background: #264; }
+  #bar { position: absolute; right: 30px; bottom: 30px; display: flex; color: #fff; }
+  /* Like Netflix: big icons, sized by nested wrappers rather than by the button itself. */
+  .medium { display: flex; align-items: center; }
+  .mock-button { display: flex; padding: 6px; border: 0; background: none; color: inherit; }
+  .mock-icon { width: 54px; height: 54px; }
+  .mock-icon svg { width: 100%; height: 100%; }
+  .spacer { min-width: 32px; }
+</style>
+<div class="watch-video"><video></video><div id="bar"></div></div>
+<script src="/mock.js"></script>
+<script>
+  const player = document.querySelector('.watch-video');
+  // Netflix removes its controls when idle and builds new ones when the mouse moves.
+  mock.hideControls = () => { document.querySelector('#bar').innerHTML = ''; };
+  mock.showControls = () => {
+    const button = (name) => `<div class="medium"><button class="mock-button" aria-label="${name}" data-uia="${name}">
+      <div class="mock-icon"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 4h16v16H4z" fill="currentColor"/></svg></div>
+      </button></div>`;
+    document.querySelector('#bar').innerHTML =
+      `${button('control-speed')}<div class="spacer"></div>${button('control-fullscreen-enter')}`;
+  };
+  mock.showControls();
+  mock.start({ player, fullscreenTarget: player, layout: () => {} });
+</script>

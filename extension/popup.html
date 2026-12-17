@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ultrawide Experience</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1 id="title">Ultrawide Experience</h1>
+  <p id="message" role="status">Open a YouTube or Netflix tab, and allow this extension on that site, to change its zoom.</p>
+  <form id="controls" hidden>
+    <label class="row">When in <select id="view"></select></label>
+    <label class="row">For <select id="shape"></select></label>
+    <fieldset class="modes">
+      <legend>Zoom</legend>
+      <label><input type="radio" name="mode" value="off"><span>Original</span></label>
+      <label><input type="radio" name="mode" value="fill"><span>Fill</span></label>
+      <label><input type="radio" name="mode" value="custom"><span>Custom</span></label>
+    </fieldset>
+    <label id="zoom-row" class="row">
+      <input type="range" id="zoom" aria-label="Custom zoom" step="0.01">
+      <output id="zoom-value" for="zoom"></output>
+    </label>
+    <div id="options">
+      <label class="row"><input type="checkbox" name="adaptive"> <span>Adaptive viewpoint<small>On-device machine learning</small></span></label>
+      <label class="row"><input type="checkbox" name="quality"> Highest video quality</label>
+    </div>
+  </form>
+  <script src="zoom.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

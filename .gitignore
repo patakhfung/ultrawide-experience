@@ -1,0 +1,9 @@
+.DS_Store
+build/
+node_modules/
+xcuserdata/
+*.xcuserstate
+test-results/
+playwright-report/
+viewpoint-reviews/
+demo/*.mp4

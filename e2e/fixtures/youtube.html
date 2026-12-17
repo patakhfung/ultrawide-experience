@@ -1,0 +1,48 @@
+<!doctype html>
+<title>Mock YouTube</title>
+<style>
+  body { margin: 0; background: #fff; }
+  #movie_player { position: relative; width: 1840px; height: 1035px; overflow: hidden; background: #000; }
+  #movie_player video { position: absolute; background: #264; }
+  .ytp-right-controls { position: absolute; right: 20px; bottom: 8px; display: flex; color: #fff; }
+  .ytp-button { width: 48px; height: 40px; border: 0; background: none; color: inherit; }
+  #preview { display: block; width: 400px; height: 300px; }
+</style>
+<div id="movie_player">
+  <video></video>
+  <div class="ytp-right-controls">
+    <button class="ytp-button ytp-subtitles-button">CC</button>
+    <button class="ytp-button ytp-settings-button">Set</button>
+    <button class="ytp-button ytp-fullscreen-button">Full</button>
+  </div>
+</div>
+<video id="preview"></video>
+<script src="/mock.js"></script>
+<script>
+  const player = document.querySelector('#movie_player');
+  // The parts of YouTube's own player API that the quality script uses.
+  mock.quality = { id: 'first', current: 'large', levels: ['hd2160', 'hd1080', 'large'] };
+  Object.assign(player, {
+    getVideoData: () => ({ video_id: mock.quality.id }),
+    getAvailableQualityData: () => mock.quality.levels.map((quality) => ({ quality, isPlayable: quality !== mock.quality.locked })),
+    setPlaybackQualityRange: (quality) => { mock.quality.current = quality; },
+  });
+  mock.playVideo = (changes) => {
+    Object.assign(mock.quality, changes);
+    player.querySelector('video').dispatchEvent(new Event('playing'));
+  };
+  // YouTube sizes the video element to the picture and centres it in the player.
+  function layout() {
+    const full = document.fullscreenElement;
+    player.style.width = full ? '100vw' : '';
+    player.style.height = full ? '100vh' : '';
+    const box = { width: player.clientWidth, height: player.clientHeight };
+    const size = mock.size;
+    const fit = Math.min(box.width / size.width, box.height / size.height);
+    Object.assign(player.querySelector('video').style, {
+      width: `${size.width * fit}px`, height: `${size.height * fit}px`,
+      left: `${(box.width - size.width * fit) / 2}px`, top: `${(box.height - size.height * fit) / 2}px`,
+    });
+  }
+  mock.start({ player, fullscreenTarget: document.documentElement, layout });
+</script>

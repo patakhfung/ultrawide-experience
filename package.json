@@ -1,0 +1,23 @@
+{
+  "name": "ultrawide-experience",
+  "version": "1.5.3",
+  "private": true,
+  "description": "Safari extension that zooms YouTube and Netflix video to fill an ultrawide screen",
+  "scripts": {
+    "test": "node --test --experimental-test-coverage tests/*.test.js",
+    "test:e2e": "playwright test",
+    "test:live": "LIVE=1 playwright test",
+    "test:all": "npm run lint && npm test && npm run test:e2e",
+    "lint": "eslint .",
+    "review": "node scripts/review-viewpoint.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -3,6 +3,7 @@
   "version": "1.5.3",
   "private": true,
   "description": "Safari extension that zooms YouTube and Netflix video to fill an ultrawide screen",
+  "license": "MIT",
   "scripts": {
     "test": "node --test --experimental-test-coverage tests/*.test.js",
     "test:e2e": "playwright test",

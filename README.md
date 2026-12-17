@@ -85,3 +85,7 @@ Perreard (CC BY 3.0, on Wikimedia Commons).
 node demo/track.js <video> 20 184 <work folder>
 node demo/render.js <video> <work folder> demo/ultrawide-experience-demo.mp4
 ```
+
+## Licence
+
+[MIT](LICENSE). Ultrawide Experience is an independent project and is not affiliated with YouTube, Netflix or Apple.

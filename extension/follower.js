@@ -33,6 +33,7 @@
     let isSettled = false; // false from a suspected cut until a subject is found
     let needsLook = true; // look now, rather than at the next regular time
     let subjectsInShot = [];
+    let edges = []; // black edges in recent frames
     let failures = 0;
     let timer = 0;
 
@@ -55,14 +56,18 @@
       show();
     }
 
-    function consider(subjects, bounds) {
+    function consider(subjects) {
       // Nothing recognisable yet, such as during a flash or a fade, so hold still.
       if (!isSettled && subjects.length === 0) return;
       const isNewShot = !isSettled && !view.isSameShot(subjectsInShot, subjects);
       isSettled = true;
       if (subjects.length > 0) subjectsInShot = subjects;
       const next = mapAxes((axis) => view.choosePosition({
-        subjects, axis, current: target[axis], visible: visible[axis], bounds: bounds[axis],
+        subjects,
+        axis,
+        current: target[axis],
+        visible: visible[axis],
+        isHeld: view.hasBars(edges, axis), // filling the screen already removes the bars
       }));
       const isMove = (axis) => Math.abs(next[axis] - target[axis]) > SMALLEST_MOVE;
       if (!AXES.some(isMove)) {
@@ -98,7 +103,9 @@
         const { frame, image } = await frames.look(video);
         const subjects = view.readSubjects(await findSubjects(image));
         failures = 0;
-        if (lookedAt === scene && video) consider(subjects, view.contentBounds(frame));
+        if (lookedAt !== scene || !video) return;
+        edges = view.rememberEdges(edges, frame);
+        consider(subjects);
       } catch (error) {
         if (lookedAt === scene && video) onFailure(error);
       } finally {
@@ -135,6 +142,7 @@
       video = null;
       lastGlance = null;
       subjectsInShot = [];
+      edges = [];
       failures = 0;
       startScene();
     }

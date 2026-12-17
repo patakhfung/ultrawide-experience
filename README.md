@@ -19,8 +19,9 @@ set "Data usage per screen" to High in your Netflix account's playback settings 
 
 Filling the screen crops the top and bottom of a 16:9 video. On YouTube, the adaptive viewpoint moves
 that crop to keep the main subject in view: faces first, then people, then whatever stands out. Switch
-it off in either menu to crop to the middle instead. Netflix always crops to the middle, because its
-copy protection hides the picture from extensions.
+it off in either menu to crop to the middle instead. Videos with black bars at the top and bottom
+stay in the middle too, as filling the screen already removes the bars. Netflix always crops to the middle,
+because its copy protection hides the picture from extensions.
 
 Small copies of the video frame go to the Mac app, which finds subjects with Apple's Vision framework,
 which is on-device machine learning.
@@ -72,8 +73,16 @@ Node 20 or later and Google Chrome are needed for the tests.
 The bundle ID is still `com.kahangfung.ultrawide-fill`, the project's first name. Changing it would make Safari
 treat this as a new extension and lose saved settings.
 
-After a change, raise the version in `package.json`, `manifest.json` and the Xcode project, then run the
-build script. New extension files must be added to the Xcode project too. `npm test` checks both.
+New extension files must be added to the Xcode project too. `npm test` checks this.
+
+### Releasing
+
+1. Raise the version in `package.json`, `manifest.json` and the Xcode project.
+2. Describe what changed in `CHANGELOG.md`, under a heading for that version.
+3. Push to `main`.
+
+GitHub runs every check, then creates the tag and the release, with the app it built attached. If a check fails,
+nothing is published. Pushes that do not change the version only run the checks.
 
 GitHub runs the same checks, and builds the app, on every push to `main` and every pull request.
 

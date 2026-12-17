@@ -4,12 +4,11 @@ const view = require('../extension/viewpoint.js');
 
 const near = (actual, expected, margin = 0.001) =>
   assert.ok(Math.abs(actual - expected) < margin, `${actual} is not close to ${expected}`);
-const FULL = { start: 0, end: 1 };
 // A 16:9 video filling a 2.4:1 screen shows 74% of the picture's height.
 const VISIBLE = 0.74;
 const face = (y, height, width = height / 2) => ({ kind: 'face', x: 0.4, y, width, height });
-const place = (subjects, current = 0.5, visible = VISIBLE, bounds = FULL) =>
-  view.choosePosition({ subjects, axis: 'y', current, visible, bounds });
+const place = (subjects, current = 0.5, visible = VISIBLE) =>
+  view.choosePosition({ subjects, axis: 'y', current, visible });
 
 test('stays still while the subject is already in view', () => {
   assert.equal(place([face(0.4, 0.2)]), 0.5);
@@ -70,24 +69,48 @@ test('without subjects it keeps its position', () => {
   assert.equal(place([], 0.42), 0.42);
 });
 
-test('never pans into black bars built into the video', () => {
-  const bars = { start: 0.13, end: 0.87 };
-  near(place([face(0.13, 0.1)], 0.5, VISIBLE, bars), 0.5);
-  near(place([face(0.15, 0.1)], 0.5, 0.6, bars), 0.43);
+const frameWhere = (lumaAt) => {
+  const [width, height] = [32, 20];
+  return { width, height, luma: Uint8Array.from({ length: width * height }, (_, i) =>
+    lumaAt(Math.floor(i / width), i % width)) };
+};
+const inBars = (row) => row < 3 || row >= 17;
+const film = frameWhere((row) => (inBars(row) ? 1 : 120));
+const seen = (frames) => frames.reduce((edges, frame) => view.rememberEdges(edges, frame), []);
+
+test('stays central on a video with black bars', () => {
+  assert.equal(view.hasBars(seen([film]), 'y'), true);
+  assert.equal(view.hasBars(seen([film]), 'x'), false);
+  const held = { subjects: [face(0.13, 0.1)], axis: 'y', current: 0.42, visible: 0.6, isHeld: true };
+  assert.equal(view.choosePosition(held), 0.5);
 });
 
-test('finds black bars but not dark scenes', () => {
-  const frame = (isDark) => {
-    const [width, height] = [32, 20];
-    return { width, height, luma: Uint8Array.from({ length: width * height }, (_, i) =>
-      (isDark(Math.floor(i / width), i % width) ? 8 : 120)) };
-  };
-  const bars = view.contentBounds(frame((row) => row < 3 || row >= 17));
-  near(bars.y.start, 0.15);
-  near(bars.y.end, 0.85);
-  assert.deepEqual(bars.x, FULL);
-  assert.deepEqual(view.contentBounds(frame(() => true)), { x: FULL, y: FULL });
-  assert.deepEqual(view.contentBounds(frame((row) => row < 5)).y, FULL, 'one dark edge is not a bar');
+test('recognises bars that are dark grey rather than black', () => {
+  const grey = frameWhere((row) => (inBars(row) ? 17 : 120));
+  assert.equal(view.hasBars(seen([grey]), 'y'), true);
+});
+
+test('remembers the bars through dark scenes and subtitles', () => {
+  const black = frameWhere(() => 0);
+  const darkTop = frameWhere((row) => (inBars(row) || row < 12 ? 1 : 120));
+  const subtitled = frameWhere((row, x) => (row === 18 && x > 10 && x < 20 ? 230 : film.luma[row * 32 + x]));
+  assert.equal(view.hasBars(seen([film, film, film, black, black, black, black]), 'y'), true);
+  assert.equal(view.hasBars(seen([film, film, film, darkTop, darkTop, subtitled, subtitled]), 'y'), true);
+});
+
+test('does not mistake dark scenes for bars', () => {
+  const dimEdges = frameWhere((row, x) => (inBars(row) ? 4 + (x % 12) : 120));
+  const oneDarkEdge = frameWhere((row) => (row < 5 ? 1 : 120));
+  assert.equal(view.hasBars(seen([dimEdges]), 'y'), false);
+  assert.equal(view.hasBars(seen([oneDarkEdge]), 'y'), false);
+  assert.equal(view.hasBars(seen([frameWhere(() => 0)]), 'y'), false);
+  assert.equal(view.hasBars([], 'y'), false);
+});
+
+test('notices when the bars go away', () => {
+  const fullFrame = frameWhere(() => 120);
+  const frames = [...Array(20).fill(film), ...Array(6).fill(fullFrame)];
+  assert.equal(view.hasBars(seen(frames), 'y'), false);
 });
 
 test('suspects a cut when the pattern changes, not the brightness', () => {

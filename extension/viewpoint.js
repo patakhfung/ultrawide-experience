@@ -14,13 +14,14 @@
   const HEADROOM = { face: { before: 0.5, after: 0.35 }, person: { before: 0.15, after: 0 } };
   const SLACK = 0.04; // of the picture: how much further to move than strictly needed
   const EYE_LEVEL = 0.45; // down from the top of the face
-  const DARK = 24; // luma, 0 to 255
-  const SMALLEST_BAR = 0.02;
-  const LARGEST_BAR = 0.35;
+  // Bars are dark and even all the way along, unlike dark scenes, which have some detail.
+  const BAR_DARKNESS = 24; // luma, 0 to 255
+  const BAR_EVENNESS = 5; // luma
+  const SMALLEST_BAR = 0.02; // of the picture
+  const EDGE_MEMORY = 9; // looks, so about 4 seconds
   const CUT_SIMILARITY = 0.5; // 1 is the same picture, 0 is unrelated
   const FLAT_CUT = 28; // change in luma between frames with no pattern
   const SAME_SUBJECT = 0.25; // shared area
-  const FULL = Object.freeze({ start: 0, end: 1 });
   const SIZE = { x: 'width', y: 'height' };
 
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -41,11 +42,6 @@
     start: Math.max(0, Math.min(...spans.map(({ start }) => start))),
     end: Math.min(1, Math.max(...spans.map(({ end }) => end))),
   });
-
-  function clampPosition(position, visible, bounds) {
-    if (visible >= bounds.end - bounds.start) return (bounds.start + bounds.end) / 2;
-    return clamp(position, bounds.start + visible / 2, bounds.end - visible / 2);
-  }
 
   // Stays still while everything is in view. Otherwise moves a little further than needed,
   // so that small movements of the subject do not keep dragging the view along.
@@ -71,30 +67,43 @@
     return biggest[axis] + biggest[SIZE[axis]] * (axis === 'y' ? EYE_LEVEL : CENTRE);
   }
 
-  function choosePosition({ subjects, axis, current, visible, bounds = FULL }) {
+  function choosePosition({ subjects, axis, current, visible, isHeld = false }) {
+    if (isHeld || visible >= 1) return CENTRE;
     const wanted = subjects.length > 0 ? aimAt(subjects, axis, current, visible) : current;
-    return clampPosition(wanted, visible, bounds);
+    return clamp(wanted, visible / 2, 1 - visible / 2);
   }
 
-  // Bars are dark at both edges. One dark edge is just part of the scene.
-  function barBounds(lineCount, isDarkLine) {
-    const lines = Array.from({ length: lineCount }, (_, line) => isDarkLine(line));
+  // How far the black reaches in from each end, or null if everything is black.
+  function blackEdges(lineCount, isBlackLine) {
+    const lines = Array.from({ length: lineCount }, (_, line) => isBlackLine(line));
     const before = lines.indexOf(false);
-    if (before < 0) return FULL;
-    const after = [...lines].reverse().indexOf(false);
-    const bar = Math.min(before, after) / lineCount;
-    return bar < SMALLEST_BAR || bar > LARGEST_BAR ? FULL : { start: bar, end: 1 - bar };
+    if (before < 0) return null;
+    return { before: before / lineCount, after: [...lines].reverse().indexOf(false) / lineCount };
   }
 
-  function contentBounds({ luma, width, height }) {
-    const isDarkLine = (first, step, count) => {
-      for (let i = 0; i < count; i += 1) if (luma[first + i * step] >= DARK) return false;
+  // Adds what one frame shows to what recent frames showed. Any single frame can mislead: dark scenes
+  // make bars look bigger, and subtitles make them look smaller.
+  function rememberEdges(remembered, { luma, width, height }) {
+    const isBlackLine = (first, step, count) => {
+      let [darkest, brightest] = [255, 0];
+      for (let i = 0; i < count; i += 1) {
+        const value = luma[first + i * step];
+        darkest = Math.min(darkest, value);
+        brightest = Math.max(brightest, value);
+        if (brightest > BAR_DARKNESS || brightest - darkest > BAR_EVENNESS) return false;
+      }
       return true;
     };
-    return {
-      x: barBounds(width, (x) => isDarkLine(x, width, height)),
-      y: barBounds(height, (y) => isDarkLine(y * width, 1, width)),
-    };
+    const x = blackEdges(width, (column) => isBlackLine(column, width, height));
+    const y = blackEdges(height, (row) => isBlackLine(row * width, 1, width));
+    return x && y ? [...remembered, { x, y }].slice(-EDGE_MEMORY) : remembered;
+  }
+
+  function hasBars(remembered, axis) {
+    if (remembered.length === 0) return false;
+    const usual = (end) => remembered.map((edges) => edges[axis][end])
+      .sort((a, b) => a - b)[Math.floor(remembered.length / 2)];
+    return Math.min(usual('before'), usual('after')) >= SMALLEST_BAR;
   }
 
   const meanOf = (values) => values.reduce((total, value) => total + value, 0) / values.length;
@@ -176,7 +185,7 @@
   }
 
   const api = Object.freeze({
-    CENTRE, MAX_SPEED, CALM, BRISK, STEP_MS, choosePosition, contentBounds, looksLikeCut, isSameShot, glide, planGlide, alongGlide, readSubjects,
+    CENTRE, MAX_SPEED, CALM, BRISK, STEP_MS, choosePosition, rememberEdges, hasBars, looksLikeCut, isSameShot, glide, planGlide, alongGlide, readSubjects,
   });
 
   globalThis.UltrawideExperienceViewpoint = api;

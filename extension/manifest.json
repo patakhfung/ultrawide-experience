@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ultrawide Experience",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "description": "Zooms YouTube and Netflix video to fill an ultrawide screen, and plays YouTube at its highest quality.",
   "browser_specific_settings": { "safari": { "strict_min_version": "18.0" } },
   "icons": {

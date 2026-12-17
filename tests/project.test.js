@@ -22,6 +22,11 @@ test('every version number matches', () => {
   assert.deepEqual([...new Set(appVersions)], [version]);
 });
 
+test('the changelog covers the current version', () => {
+  const { version } = JSON.parse(read('package.json'));
+  assert.ok(read('CHANGELOG.md').split('\n').includes(`## ${version}`), `no section for ${version}`);
+});
+
 test('every icon named in the manifest exists', () => {
   const { icons, action } = JSON.parse(read('extension/manifest.json'));
   const missing = [...Object.values(icons), ...Object.values(action.default_icon)]

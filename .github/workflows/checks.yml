@@ -1,0 +1,62 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push replaces a run that is still going.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # Chrome is already on GitHub's Macs.
+      - run: npx playwright install webkit
+      - run: npm run test:e2e
+      - name: Keep screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore
+
+  build:
+    name: Build the Mac app
+    runs-on: xcode-27
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      # Unsigned: this only checks that it builds. scripts/build.sh makes a signed copy.
+      - name: Build
+        run: >
+          xcodebuild -quiet
+          -project "Ultrawide Experience/Ultrawide Experience.xcodeproj"
+          -scheme "Ultrawide Experience"
+          -configuration Release
+          -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO
+          build
+      - name: Check the extension is inside the app
+        run: |
+          app="build/Build/Products/Release/Ultrawide Experience.app"
+          diff -r extension "$app/Contents/PlugIns/Ultrawide Experience Extension.appex/Contents/Resources"

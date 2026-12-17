@@ -1,5 +1,7 @@
 # Ultrawide Experience
 
+[![Checks](https://github.com/patakhfung/ultrawide-experience/actions/workflows/checks.yml/badge.svg)](https://github.com/patakhfung/ultrawide-experience/actions/workflows/checks.yml)
+
 A Safari extension that zooms YouTube and Netflix video to fill an ultrawide screen.
 
 The button in the player's control bar offers Original, Fill and Custom for what you are
@@ -72,6 +74,8 @@ treat this as a new extension and lose saved settings.
 
 After a change, raise the version in `package.json`, `manifest.json` and the Xcode project, then run the
 build script. New extension files must be added to the Xcode project too. `npm test` checks both.
+
+GitHub runs the same checks, and builds the app, on every push to `main` and every pull request.
 
 Nothing automated covers Safari itself or real Netflix, so try both after each update.
 

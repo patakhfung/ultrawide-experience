@@ -1,3 +1,4 @@
+# Runs every check. When a new version passes them all on main, publishes it as a release.
 name: Checks
 
 on:
@@ -8,10 +9,11 @@ on:
 permissions:
   contents: read
 
-# A newer push replaces a run that is still going.
+# A newer push to a pull request replaces a run that is still going. Runs on main always finish,
+# because they may be publishing a release.
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
@@ -46,7 +48,7 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
-      # Unsigned: this only checks that it builds. scripts/build.sh makes a signed copy.
+      # Signed for this machine only, with no Apple developer account. Safari calls this unsigned.
       - name: Build
         run: >
           xcodebuild -quiet
@@ -54,9 +56,54 @@ jobs:
           -scheme "Ultrawide Experience"
           -configuration Release
           -derivedDataPath build
-          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGN_STYLE=Manual
+          CODE_SIGN_IDENTITY=-
           build
       - name: Check the extension is inside the app
         run: |
           app="build/Build/Products/Release/Ultrawide Experience.app"
           diff -r extension "$app/Contents/PlugIns/Ultrawide Experience Extension.appex/Contents/Resources"
+          codesign --verify --deep --strict "$app"
+      - name: Zip the app
+        run: ditto -c -k --keepParent "build/Build/Products/Release/Ultrawide Experience.app" ultrawide-experience-unsigned.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app
+          path: ultrawide-experience-unsigned.zip
+
+  release:
+    name: Release a new version
+    needs: [test, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check whether this version is already released
+        id: version
+        run: |
+          version=$(jq -r .version package.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "Version $version is already released."
+            echo "is-new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "is-new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v8
+        if: steps.version.outputs.is-new == 'true'
+        with:
+          name: app
+      - name: Publish the release
+        if: steps.version.outputs.is-new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          scripts/release-notes.sh "$VERSION" > notes.md
+          mv ultrawide-experience-unsigned.zip "ultrawide-experience-$VERSION-unsigned.zip"
+          gh release create "v$VERSION" "ultrawide-experience-$VERSION-unsigned.zip" \
+            --target "$GITHUB_SHA" --title "Ultrawide Experience $VERSION" --notes-file notes.md
